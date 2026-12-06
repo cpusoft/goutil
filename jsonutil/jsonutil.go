@@ -2,7 +2,6 @@ package jsonutil
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"os"
 	"sync"
@@ -96,7 +95,7 @@ func UnmarshalJsonBytes(data []byte, f interface{}) error {
 	return sonic.Unmarshal(data, f)
 }
 
-func SaveMarshalJsonToFile(ctx context.Context, r interface{}, filePathName string) error {
+func SaveMarshalJsonToFile(r interface{}, filePathName string) error {
 	f, err := os.OpenFile(filePathName, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
 		return err
