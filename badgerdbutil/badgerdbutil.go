@@ -1,17 +1,8 @@
 package badgerdbutil
 
-import (
-	"errors"
-	"fmt"
-	"strconv"
-	"strings"
-	"sync/atomic"
+// Deprecated: This package is deprecated. Please use the "badgerutil" package instead.
 
-	badgedb "github.com/cpusoft/goutil/badgerdbutil/badgerdb"
-	"github.com/cpusoft/goutil/belogs"
-	"github.com/dgraph-io/badger/v4"
-)
-
+/*
 var (
 	pool        *badgedb.Pool
 	initialized uint32
@@ -940,3 +931,5 @@ func ClearSetWithPrefixFast(prefix string) error {
 		return db.ClearSetWithPrefixFast(prefix)
 	})
 }
+
+*/

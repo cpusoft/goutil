@@ -18,7 +18,8 @@ import (
 //
 // if dbPath!="memory"，则使用文件模式，路径为绝对路径dbPath
 func Init(dbPath string) (badgerDb *badger.DB, err error) {
-
+	belogs.Debug("Init(): input param, dbPath:", dbPath)
+	start := time.Now()
 	// 优化配置以适应高并发场景
 	// 如果 dbPath 是关键字 "memory"，则切换为纯内存模式
 	var opts badger.Options
@@ -49,6 +50,7 @@ func Init(dbPath string) (badgerDb *badger.DB, err error) {
 	opts = opts.WithNumLevelZeroTables(10)          // 增大L0表阈值，减少压缩触发
 	opts = opts.WithNumLevelZeroTablesStall(20)     // 增大stall阈值，避免写阻塞
 	opts = opts.WithNumGoroutines(runtime.NumCPU()) // 增加并发goroutine数量
+	belogs.Debug("Init(): will Open with options, opts:", jsonutil.MarshalJson(opts))
 
 	badgerDb, err = badger.Open(opts)
 	if err != nil {
@@ -61,12 +63,14 @@ func Init(dbPath string) (badgerDb *badger.DB, err error) {
 		defer ticker.Stop()
 		for range ticker.C {
 			if badgerDb == nil {
+				belogs.Debug("badgerDb.init(): badgerDb is nil, exit GC goroutine")
 				break
 			}
 			// 循环 GC 直到没有可回收文件
 			for {
 				err := badgerDb.RunValueLogGC(0.5) // 丢弃率 50%
 				if err == badger.ErrNoRewrite {
+					belogs.Debug("badgerDb.init(): No files to GC")
 					break // 无文件可GC
 				}
 				if err != nil {
@@ -76,7 +80,8 @@ func Init(dbPath string) (badgerDb *badger.DB, err error) {
 			}
 		}
 	}()
-
+	belogs.Info("Init(): Open with options success, badgerDb:", badgerDb,
+		"  opts:", jsonutil.MarshalJson(opts), "  time(s):", time.Since(start))
 	return badgerDb, nil
 }
 

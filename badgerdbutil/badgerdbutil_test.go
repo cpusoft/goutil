@@ -1,20 +1,6 @@
 package badgerdbutil
 
-import (
-	"bytes"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"strconv"
-	"strings"
-	"sync"
-	"testing"
-	"time"
-
-	"github.com/dgraph-io/badger/v4"
-	"github.com/stretchr/testify/assert"
-)
-
+/*
 func TestInsert(t *testing.T) {
 
 	opts := badger.DefaultOptions("./badgerdb")
@@ -748,3 +734,4 @@ func TestBatchSetOperations(t *testing.T) {
 		assert.NoError(t, err, "验证超大数据集删除结果失败")
 	})
 }
+*/
