@@ -13,6 +13,17 @@ import (
 	"time"
 )
 
+func TestGetHttpWithConfig(t *testing.T) {
+	urlStr := "http://101.6.21.240:51880/api/v1/snapshots/"
+	cfg := &HttpClientConfig{AllTimeoutSeconds: 5, VerifyHttps: true}
+	resp, body, err := GetHttpWithConfig(urlStr, cfg)
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	defer CloseResponseBody(resp)
+	t.Log(body)
+}
+
 // ///////////////////
 func TestSimplePost(t *testing.T) {
 	url := `https://127.0.0.1:8071/chainvalidate/start`
