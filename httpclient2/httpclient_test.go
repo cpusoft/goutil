@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-func TestGetHttpWithConfig(t *testing.T) {
+func TestGetHttpWithConfigSnapshot(t *testing.T) {
 	urlStr := "http://101.6.21.240:51880/api/v1/snapshots/"
 	cfg := &HttpClientConfig{AllTimeoutSeconds: 5, VerifyHttps: true}
 	resp, body, err := GetHttpWithConfig(urlStr, cfg)
