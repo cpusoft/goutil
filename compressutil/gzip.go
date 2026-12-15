@@ -8,7 +8,7 @@ import (
 	"io"
 )
 
-func gzipBytes(data []byte) ([]byte, error) {
+func GZipBytes(data []byte) ([]byte, error) {
 	if len(data) == 0 {
 		return nil, errors.New("data is empty")
 	}
@@ -23,7 +23,7 @@ func gzipBytes(data []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func gunzipBytes(data []byte) ([]byte, error) {
+func GUnzipBytes(data []byte) ([]byte, error) {
 	if len(data) == 0 {
 		return nil, errors.New("data is empty")
 	}
