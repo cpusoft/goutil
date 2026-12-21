@@ -2,8 +2,10 @@ package badgerutil
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/bytedance/sonic"
@@ -12,13 +14,14 @@ import (
 	"github.com/cpusoft/goutil/jsonutil"
 	"github.com/dgraph-io/badger/v4"
 	"github.com/dgraph-io/badger/v4/options"
+	"github.com/dgraph-io/ristretto/v2/z"
 )
 
 // if dbPath=="memory"，则使用内存模式;
 //
 // if dbPath!="memory"，则使用文件模式，路径为绝对路径dbPath
 func Init(dbPath string) (badgerDb *badger.DB, err error) {
-	belogs.Debug("Init(): input param, dbPath:", dbPath)
+	belogs.Debug("badgerutil.Init(): input param, dbPath:", dbPath)
 	start := time.Now()
 	// 优化配置以适应高并发场景
 	// 如果 dbPath 是关键字 "memory"，则切换为纯内存模式
@@ -30,57 +33,84 @@ func Init(dbPath string) (badgerDb *badger.DB, err error) {
 	} else {
 		err = os.MkdirAll(dbPath, os.ModePerm)
 		if err != nil {
-			belogs.Error("Init(): MkdirAll fail, dbPath:", dbPath, err)
+			belogs.Error("badgerutil.Init(): MkdirAll fail, dbPath:", dbPath, err)
 			return nil, err
 		}
 		opts = badger.DefaultOptions(dbPath)
 		opts = opts.WithValueThreshold(256 * 1024) // 磁盘模式保持 256KB
 	}
 	opts = opts.WithNumVersionsToKeep(1)
-	opts = opts.WithValueLogFileSize(256 << 20) // 256MB 单个文件日志文件 缩小 vlog 文件大小，便于后续 GC 回收
+	opts = opts.WithValueLogFileSize(128 << 20) // 可选：进一步缩小 vlog 文件，便于 GC // 256MB 单个文件日志文件 缩小 vlog 文件大小，便于后续 GC 回收
 	opts = opts.WithCompactL0OnClose(true)
 	opts = opts.WithCompression(options.Snappy) //(options.ZSTD)  Snappy比ZSTD 快 5-10 倍，压缩率稍低
 	opts = opts.WithBlockCacheSize(256 << 20)   // 256MB块缓存
 	opts = opts.WithIndexCacheSize(128 << 20)   // 128MB索引缓存
 	opts = opts.WithMemTableSize(64 << 20)      // 64MB内存表, <=小于系统内存/4
 	opts = opts.WithNumMemtables(4)             // cpunum个内存表
-	opts = opts.WithNumCompactors(3)            // 增加压缩器数量
+	opts = opts.WithNumCompactors(2)            // 关键：从 3 降为 2，串行化 Compaction 增加压缩器数量
+	opts = opts.WithNumLevelZeroTables(4)       //  // 从 10 降为 4, //增大L0表阈值，减少压缩触发
+	opts = opts.WithNumLevelZeroTablesStall(8)  // // 从 20 降为 8, //增大stall阈值，避免写阻塞
 
-	opts = opts.WithSyncWrites(false)               // 关闭同步写，提升性能
-	opts = opts.WithNumLevelZeroTables(10)          // 增大L0表阈值，减少压缩触发
-	opts = opts.WithNumLevelZeroTablesStall(20)     // 增大stall阈值，避免写阻塞
+	opts = opts.WithSyncWrites(false) // 关闭同步写，提升性能
+
 	opts = opts.WithNumGoroutines(runtime.NumCPU()) // 增加并发goroutine数量
-	belogs.Debug("Init(): will Open with options, opts:", jsonutil.MarshalJson(opts))
+	belogs.Debug("badgerutil.Init(): will Open with options, opts:", jsonutil.MarshalJson(opts))
 
 	badgerDb, err = badger.Open(opts)
 	if err != nil {
-		belogs.Error("Init(): Open with options fail, opts:", opts, err)
+		belogs.Error("badgerutil.Init(): Open with options fail, opts:", opts, err)
 		return nil, err
 	}
 
 	go func() {
-		ticker := time.NewTicker(30 * time.Minute)
+		ticker := time.NewTicker(10 * time.Minute)
 		defer ticker.Stop()
 		for range ticker.C {
 			if badgerDb == nil {
-				belogs.Debug("badgerDb.init(): badgerDb is nil, exit GC goroutine")
+				belogs.Debug("badgerutil.Init(): badgerDb is nil, exit RunValueLogGC")
 				break
 			}
 			// 循环 GC 直到没有可回收文件
 			for {
 				err := badgerDb.RunValueLogGC(0.5) // 丢弃率 50%
 				if err == badger.ErrNoRewrite {
-					belogs.Debug("badgerDb.init(): No files to GC")
+					belogs.Debug("badgerutil.Init(): No files to GC")
 					break // 无文件可GC
 				}
 				if err != nil {
-					belogs.Error("badgerDb.init(): RunValueLogGC fail", err)
+					belogs.Error("badgerutil.Init(): RunValueLogGC fail", err)
 					break
 				}
+				belogs.Debug("badgerutil.Init(): RunValueLogGC ok")
 			}
 		}
 	}()
-	belogs.Info("Init(): Open with options success, badgerDb:", badgerDb,
+	go func() {
+		// goroutine B：独立内存采样，2 分钟一次
+		ticker := time.NewTicker(2 * time.Minute)
+		defer ticker.Stop()
+		for range ticker.C {
+			if badgerDb == nil {
+				belogs.Debug("badgerutil.Init(): badgerDb is nil, exit NumAllocBytes")
+				break
+			}
+			allocBytes := z.NumAllocBytes()
+			// 采集进程 RSS
+			var rssKB int64
+			if data, err := os.ReadFile("/proc/self/statm"); err == nil {
+				fields := strings.Fields(string(data))
+				if len(fields) >= 2 {
+					var pages int64
+					fmt.Sscanf(fields[1], "%d", &pages)
+					rssKB = pages * 4 // 页大小通常 4KB
+				}
+			}
+			belogs.Info("badgerutil.Init(): NumAllocBytes ok, z.NumAllocBytes=", allocBytes,
+				" allocMB=", allocBytes>>20,
+				" rssMB=", rssKB>>10)
+		}
+	}()
+	belogs.Info("badgerutil.Init(): Open with options success, badgerDb:", badgerDb,
 		"  opts:", jsonutil.MarshalJson(opts), "  time(s):", time.Since(start))
 	return badgerDb, nil
 }
