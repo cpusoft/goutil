@@ -227,7 +227,8 @@ func appendInterface(ctx context.Context) (args []interface{}) {
 
 // Debug in zapFields("msg", zap.String("aa","bb"), zap.Int("id",33)) -> ["aa","bb","id",33]
 func DebugFields(ctx context.Context, msg string, fields ...Field) {
-	if !sugaredLogger.Desugar().Core().Enabled(zap.DebugLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.DebugLevel) {
+	if !logger.Core().Enabled(zap.DebugLevel) {
 		return
 	}
 	fields = append(fields, appendZap(ctx)...)
@@ -237,7 +238,8 @@ func DebugFields(ctx context.Context, msg string, fields ...Field) {
 // Debug in Args("msg", "aaa","bbb", "id",33) -> ["aa","bb","id",33]
 func DebugArgs(ctx context.Context, msg string, args ...interface{}) {
 	// SugaredLogger 通常有 Level() 方法或可以直接检查
-	if !sugaredLogger.Desugar().Core().Enabled(zap.DebugLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.DebugLevel) {
+	if !logger.Core().Enabled(zap.DebugLevel) {
 		return
 	}
 	args = append(args, appendInterface(ctx)...)
@@ -251,7 +253,8 @@ func DebugArgs(ctx context.Context, msg string, args ...interface{}) {
 // Debug in Line("msg","aaa","bbb", "id",33) -> msg aaa bbb id  33
 func DebugLine(ctx context.Context, msg string, args ...interface{}) {
 	// SugaredLogger 通常有 Level() 方法或可以直接检查
-	if !sugaredLogger.Desugar().Core().Enabled(zap.DebugLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.DebugLevel) {
+	if !logger.Core().Enabled(zap.DebugLevel) {
 		return
 	}
 	args = append(args, appendInterface(ctx)...)
@@ -260,7 +263,8 @@ func DebugLine(ctx context.Context, msg string, args ...interface{}) {
 
 // Warn in zapFields("msg", zap.String("aa","bb"), zap.Int("id",33)) -> ["aa","bb","id",33]
 func WarnFields(ctx context.Context, msg string, fields ...Field) {
-	if !sugaredLogger.Desugar().Core().Enabled(zap.WarnLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.WarnLevel) {
+	if !logger.Core().Enabled(zap.WarnLevel) {
 		return
 	}
 	fields = append(fields, appendZap(ctx)...)
@@ -269,7 +273,8 @@ func WarnFields(ctx context.Context, msg string, fields ...Field) {
 
 // Warn in Args("msg", "aaa","bbb", "id",33) -> ["aa","bb","id",33]
 func WarnArgs(ctx context.Context, msg string, args ...interface{}) {
-	if !sugaredLogger.Desugar().Core().Enabled(zap.WarnLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.WarnLevel) {
+	if !logger.Core().Enabled(zap.WarnLevel) {
 		return
 	}
 	args = append(args, appendInterface(ctx)...)
@@ -282,7 +287,8 @@ func WarnArgs(ctx context.Context, msg string, args ...interface{}) {
 
 // Warn in Line("msg","aaa","bbb", "id",33) -> msg aaa bbb id  33
 func WarnLine(ctx context.Context, msg string, args ...interface{}) {
-	if !sugaredLogger.Desugar().Core().Enabled(zap.WarnLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.WarnLevel) {
+	if !logger.Core().Enabled(zap.WarnLevel) {
 		return
 	}
 	args = append(args, appendInterface(ctx)...)
@@ -291,7 +297,8 @@ func WarnLine(ctx context.Context, msg string, args ...interface{}) {
 
 // Info in zapFields("msg", zap.String("aa","bb"), zap.Int("id",33)) -> ["aa","bb","id",33]
 func InfoFields(ctx context.Context, msg string, fields ...Field) {
-	if !sugaredLogger.Desugar().Core().Enabled(zap.InfoLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.InfoLevel) {
+	if !logger.Core().Enabled(zap.InfoLevel) {
 		return
 	}
 	fields = append(fields, appendZap(ctx)...)
@@ -300,7 +307,8 @@ func InfoFields(ctx context.Context, msg string, fields ...Field) {
 
 // Info wit Args("msg", "aaa","bbb", "id",33) -> ["aa","bb","id",33]
 func InfoArgs(ctx context.Context, msg string, args ...interface{}) {
-	if !sugaredLogger.Desugar().Core().Enabled(zap.InfoLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.InfoLevel) {
+	if !logger.Core().Enabled(zap.InfoLevel) {
 		return
 	}
 	args = append(args, appendInterface(ctx)...)
@@ -313,7 +321,8 @@ func InfoArgs(ctx context.Context, msg string, args ...interface{}) {
 
 // Info in Line("msg","aaa","bbb", "id",33) -> msg aaa bbb id 33
 func InfoLine(ctx context.Context, msg string, args ...interface{}) {
-	if !sugaredLogger.Desugar().Core().Enabled(zap.InfoLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.InfoLevel) {
+	if !logger.Core().Enabled(zap.InfoLevel) {
 		return
 	}
 	args = append(args, appendInterface(ctx)...)
@@ -322,13 +331,18 @@ func InfoLine(ctx context.Context, msg string, args ...interface{}) {
 
 // Error in zapFields("msg", zap.String("aa","bb"), zap.Int("id",33)) -> ["aa","bb","id",33]
 func ErrorFields(ctx context.Context, msg string, fields ...Field) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.ErrorLevel) {
+	if !logger.Core().Enabled(zap.ErrorLevel) {
+		return
+	}
 	fields = append(fields, appendZap(ctx)...)
 	logger.Error(msg, fields...)
 }
 
 // Error wit Args("msg", "aaa","bbb", "id",33) -> ["aa","bb","id",33]
 func ErrorArgs(ctx context.Context, msg string, args ...interface{}) {
-	if !sugaredLogger.Desugar().Core().Enabled(zap.ErrorLevel) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.ErrorLevel) {
+	if !logger.Core().Enabled(zap.ErrorLevel) {
 		return
 	}
 	args = append(args, appendInterface(ctx)...)
@@ -341,6 +355,10 @@ func ErrorArgs(ctx context.Context, msg string, args ...interface{}) {
 
 // Error in Line("msg","aaa","bbb", "id",33) -> msg aaa bbb id  33
 func ErrorLine(ctx context.Context, msg string, args ...interface{}) {
+	//if !sugaredLogger.Desugar().Core().Enabled(zap.ErrorLevel) {
+	if !logger.Core().Enabled(zap.ErrorLevel) {
+		return
+	}
 	args = append(args, appendInterface(ctx)...)
 	sugaredLogger.Errorw(msg + " " + convert.Interfaces2String(args))
 }
